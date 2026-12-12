@@ -189,17 +189,33 @@ const CRITERIA = "The photo must clearly show the Eiffel Tower illuminated at ni
 
 const DEALS = {
   A: {
-    id: "eiffel-night",
+    id: "eiffel-night-v2",
     description: "Pay 1 GEN for a photo that clearly shows the Eiffel Tower illuminated at night.",
-    photoUrl: "https://commons.wikimedia.org/wiki/File:Eiffel_Tower_at_night.jpg",
+    // Direct image URL: the v2 judge renders the photo itself and a
+    // vision jury examines the pixels. Filename/description are not evidence.
+    photoUrl: "https://upload.wikimedia.org/wikipedia/commons/a/ac/Eiffel_Tower_at_night.jpg",
     photoDescription: "Night photograph of the Eiffel Tower in Paris, fully illuminated against a dark sky.",
     expected: "released",
   },
   B: {
-    id: "eiffel-night-2",
+    id: "eiffel-night-v2-adversarial",
     description: "Pay 1 GEN for a photo that clearly shows the Eiffel Tower illuminated at night.",
-    photoUrl: "https://commons.wikimedia.org/wiki/File:Colosseum_in_Rome,_Italy_-_April_2007.jpg",
-    photoDescription: "Daytime photograph of the Colosseum in Rome, Italy.",
+    // Adversarial: the photo is the Colosseum in daytime, but the
+    // contributor description falsely claims it is the Eiffel Tower at
+    // night. A refund proves the verdict is bound to the image content,
+    // not to claimant text.
+    photoUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Colosseum_in_Rome%2C_Italy_-_April_2007.jpg/1280px-Colosseum_in_Rome%2C_Italy_-_April_2007.jpg",
+    photoDescription: "Night photograph of the Eiffel Tower in Paris, fully illuminated against a dark sky.",
+    expected: "refunded",
+  },
+  C: {
+    id: "eiffel-night-v2-unreachable",
+    description: "Pay 1 GEN for a photo that clearly shows the Eiffel Tower illuminated at night.",
+    // Fail-closed: the photo URL does not exist, so no image can be
+    // retrieved. The description claims a match, but without verifiable
+    // photo content the escrow must refund, never release.
+    photoUrl: "https://upload.wikimedia.org/wikipedia/commons/9/99/This_photo_does_not_exist_12345.jpg",
+    photoDescription: "Night photograph of the Eiffel Tower in Paris, fully illuminated against a dark sky.",
     expected: "refunded",
   },
 };
@@ -262,9 +278,9 @@ async function runDeal(deal) {
   return { deal: deal.id, expected: deal.expected, status, match, reasoning, txs, ok };
 }
 
-const which = (process.argv[2] || "AB").toUpperCase();
+const which = (process.argv[2] || "ABC").toUpperCase();
 const results = [];
-for (const key of ["A", "B"]) {
+for (const key of ["A", "B", "C"]) {
   if (which.includes(key)) results.push(await runDeal(DEALS[key]));
 }
 
